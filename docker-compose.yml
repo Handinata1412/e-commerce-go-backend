@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:latest
+    container_name: forever_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12345
+      POSTGRES_DB: forever_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - forever_network
+
+  app:
+    build: .
+    container_name: forever_app
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - forever_network
+    restart: on-failure
+
+  jmeter:
+    image: alpine/jmeter
+    container_name: forever_jmeter
+    volumes:
+      - ./jmeter:/jmeter
+    command: >
+      -n -t /jmeter/testplan.jmx
+      -l /jmeter/results/results.jtl
+      -e -o /jmeter/results/report
+    depends_on:
+      - app
+    networks:
+      - forever_network
+
+networks:
+  forever_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

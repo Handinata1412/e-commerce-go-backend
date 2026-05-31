@@ -1,0 +1,54 @@
+package handler
+
+import (
+	"ecommerce-app/internal/dto"
+	"ecommerce-app/internal/service"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+type ProductHandler struct {
+	service service.ProductService
+}
+
+func NewProductHandler(service service.ProductService) *ProductHandler {
+	return &ProductHandler{service: service}
+}
+
+func (h *ProductHandler) CreateProduct(ctx *gin.Context) {
+	var req dto.CreateProductRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "Invalid request body"})
+		return
+	}
+
+	if err := h.service.CreateProduct(ctx.Request.Context(), &req); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create product: " + err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, gin.H{"message": "Product created successfully"})
+}
+
+func (h *ProductHandler) GetProducts(ctx *gin.Context) {
+	filter := &dto.ProductFilter{
+		Name:        ctx.Query("name"),
+		Category:    ctx.Query("category"),
+		SubCategory: ctx.Query("sub_category"),
+	}
+
+	if bestseller := ctx.Query("bestseller"); bestseller != "" {
+		val := bestseller == "true"
+		filter.Bestseller = &val
+	}
+
+	products, err := h.service.GetProducts(ctx.Request.Context(), filter)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch products: " + err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, products)
+
+}
