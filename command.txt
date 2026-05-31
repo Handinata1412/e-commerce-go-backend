@@ -1,0 +1,20 @@
+git add remote origin <git_repo>
+
+git config --global user.name "<username>"
+git config --global user.email "<email>"
+
+ssh-keygen -t ed25519 -C "handinatastefanus1412@gmail.com" -f ~/.ssh/github_handinata
+
+ssh -T git@github.com
+
+cat ~/.ssh/config
+Host github.com
+        Hostname github.com
+        User git
+        IdentityFile ~/.ssh.github_handinata
+
+eval "$(ssh-agent -s)"
+
+ssh-add ~/.ssh/github_handinata
+
+ssh-add l
