@@ -10,6 +10,7 @@ import (
 type ProductService interface {
 	CreateProduct(ctx context.Context, req *dto.CreateProductRequest) error
 	GetProducts(ctx context.Context, filter *dto.ProductFilter) ([]dto.GetProductResponse, error)
+	GetProductByID(ctx context.Context, productID string) (*dto.GetProductResponse, error)
 }
 
 type productService struct {
@@ -97,25 +98,33 @@ func (s *productService) GetProducts(ctx context.Context, filter *dto.ProductFil
 			return nil, err
 		}
 
-		response := dto.GetProductResponse{
-			ID:          product.ID,
-			Name:        product.Name,
-			Description: product.Description,
-			Price:       product.Price,
-			Category:    product.Category,
-			SubCategory: product.SubCategory,
-			Bestseller:  product.Bestseller,
-			Stock:       product.Stock,
-			Sizes:       sizeValue,
-			Images:      imageValue,
-			CreatedAt:   product.CreatedAt,
-			UpdatedAt:   product.UpdatedAt,
-		}
+		response := createGetProductResponse(&product, sizeValue, imageValue)
 
 		responses = append(responses, response)
 	}
 
 	return responses, nil
+}
+
+func (s *productService) GetProductByID(ctx context.Context, productID string) (*dto.GetProductResponse, error) {
+	product, err := s.productRepo.FindByID(ctx, productID)
+	if err != nil {
+		return nil, err
+	}
+
+	productSize, err := s.getProductSizes(ctx, product.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	productImage, err := s.getProductImages(ctx, product.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	response := createGetProductResponse(product, productSize, productImage)
+
+	return &response, nil
 }
 
 func (s *productService) getProductSizes(ctx context.Context, productID string) ([]string, error) {
@@ -149,4 +158,21 @@ func (s *productService) getProductImages(ctx context.Context, productID string)
 	}
 
 	return imageValue, nil
+}
+
+func createGetProductResponse(product *model.Product, sizes []string, images []dto.ImageResponse) dto.GetProductResponse {
+	return dto.GetProductResponse{
+		ID:          product.ID,
+		Name:        product.Name,
+		Description: product.Description,
+		Price:       product.Price,
+		Category:    product.Category,
+		SubCategory: product.SubCategory,
+		Bestseller:  product.Bestseller,
+		Stock:       product.Stock,
+		Sizes:       sizes,
+		Images:      images,
+		CreatedAt:   product.CreatedAt,
+		UpdatedAt:   product.UpdatedAt,
+	}
 }

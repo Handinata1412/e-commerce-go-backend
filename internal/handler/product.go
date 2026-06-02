@@ -52,3 +52,15 @@ func (h *ProductHandler) GetProducts(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, products)
 
 }
+
+func (h *ProductHandler) GetProductByID(ctx *gin.Context) {
+	productId := ctx.Param("id")
+
+	product, err := h.service.GetProductByID(ctx.Request.Context(), productId)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch product: " + err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, product)
+}

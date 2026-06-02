@@ -14,6 +14,7 @@ type ProductRepository interface {
 	BeginTx(ctx context.Context) (pgx.Tx, error)
 	Create(ctx context.Context, tx pgx.Tx, product *model.Product) error
 	FindAll(ctx context.Context, filter *dto.ProductFilter) ([]model.Product, error)
+	FindByID(ctx context.Context, id string) (*model.Product, error)
 }
 
 type productRepository struct {
@@ -129,4 +130,42 @@ func (r *productRepository) FindAll(ctx context.Context, filter *dto.ProductFilt
 	}
 
 	return products, nil
+}
+
+func (r *productRepository) FindByID(ctx context.Context, id string) (*model.Product, error) {
+	query := `
+		SELECT
+			id,
+			name,
+			description,
+			price,
+			category,
+			sub_category,
+			bestseller,
+			stock,
+			created_at,
+			updated_at
+		FROM products
+		WHERE id = $1
+	`
+
+	var product model.Product
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&product.ID,
+		&product.Name,
+		&product.Description,
+		&product.Price,
+		&product.Category,
+		&product.SubCategory,
+		&product.Bestseller,
+		&product.Stock,
+		&product.CreatedAt,
+		&product.UpdatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &product, nil
 }
