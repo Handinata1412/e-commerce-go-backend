@@ -18,3 +18,7 @@ eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/github_handinata
 
 ssh-add l
+
+git config --global alias.hist "log --all --graph --decorate --oneline"
+
+git push origin --delete master

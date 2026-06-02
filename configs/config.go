@@ -1,6 +1,7 @@
 package configs
 
 import (
+	"log"
 	"os"
 
 	"github.com/joho/godotenv"
@@ -17,10 +18,10 @@ type Config struct {
 }
 
 func Load() *Config {
-	// if err := godotenv.Load("../.env"); err != nil {
-	// 	log.Fatal("Error loading .env file")
-	// }
-	godotenv.Load()
+	if err := godotenv.Load("../.env"); err != nil {
+		log.Fatal("Error loading .env file")
+	}
+	// godotenv.Load()
 
 	return &Config{
 		Port:       os.Getenv("PORT"),
