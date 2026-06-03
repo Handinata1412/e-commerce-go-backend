@@ -11,6 +11,7 @@ import (
 type ProductSizeRepository interface {
 	Create(ctx context.Context, tx pgx.Tx, productSize *model.ProductSize) error
 	FindByProductID(ctx context.Context, productID string) ([]model.ProductSize, error)
+	DeleteByProductID(ctx context.Context, tx pgx.Tx, productID string) error
 }
 
 type productSizeRepository struct {
@@ -63,4 +64,14 @@ func (r *productSizeRepository) FindByProductID(ctx context.Context, productID s
 	}
 
 	return sizes, nil
+}
+
+func (r *productSizeRepository) DeleteByProductID(ctx context.Context, tx pgx.Tx, productID string) error {
+	query := `
+		DELETE FROM product_sizes
+		WHERE product_id = $1
+	`
+
+	_, err := tx.Exec(ctx, query, productID)
+	return err
 }

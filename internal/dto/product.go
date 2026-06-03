@@ -13,6 +13,17 @@ type CreateProductRequest struct {
 	Sizes       []string `json:"sizes" binding:"required"`
 	Images      []string `json:"images" binding:"required"`
 }
+type UpdateProductRequest struct {
+	Name        string   `json:"name" binding:"required"`
+	Description string   `json:"description" binding:"required"`
+	Price       float64  `json:"price" binding:"required"`
+	Category    string   `json:"category" binding:"required"`
+	SubCategory string   `json:"sub_category" binding:"required"`
+	Bestseller  bool     `json:"bestseller" binding:"required"`
+	Stock       int      `json:"stock" binding:"required"`
+	Sizes       []string `json:"sizes" binding:"required"`
+	Images      []string `json:"images" binding:"required"`
+}
 
 type ImageResponse struct {
 	ImageURL string `json:"image_url"`

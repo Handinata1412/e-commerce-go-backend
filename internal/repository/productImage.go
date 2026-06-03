@@ -11,6 +11,7 @@ import (
 type ProductImageRepository interface {
 	Create(ctx context.Context, tx pgx.Tx, productImage *model.ProductImage) error
 	FindByProductID(ctx context.Context, productID string) ([]model.ProductImage, error)
+	DeleteByProductID(ctx context.Context, tx pgx.Tx, productID string) error
 }
 
 type productImageRepository struct {
@@ -63,4 +64,14 @@ func (r *productImageRepository) FindByProductID(ctx context.Context, productID 
 	}
 
 	return images, nil
+}
+
+func (r *productImageRepository) DeleteByProductID(ctx context.Context, tx pgx.Tx, productID string) error {
+	query := `
+		DELETE FROM product_images
+		WHERE product_id = $1
+	`
+
+	_, err := tx.Exec(ctx, query, productID)
+	return err
 }

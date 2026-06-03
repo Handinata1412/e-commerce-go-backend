@@ -29,6 +29,7 @@ func NewRouter(
 			product.POST("", middleware.AuthAdmin(cfg), productHandler.CreateProduct)
 			product.GET("", productHandler.GetProducts)
 			product.GET("/:id", productHandler.GetProductByID)
+			product.PUT("/:id", middleware.AuthAdmin(cfg), productHandler.UpdateProduct)
 		}
 	}
 

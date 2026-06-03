@@ -5,12 +5,16 @@ import (
 	"ecommerce-app/internal/dto"
 	"ecommerce-app/internal/model"
 	"ecommerce-app/internal/repository"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type ProductService interface {
 	CreateProduct(ctx context.Context, req *dto.CreateProductRequest) error
 	GetProducts(ctx context.Context, filter *dto.ProductFilter) ([]dto.GetProductResponse, error)
 	GetProductByID(ctx context.Context, productID string) (*dto.GetProductResponse, error)
+	UpdateProduct(ctx context.Context, productID string, req *dto.UpdateProductRequest) error
 }
 
 type productService struct {
@@ -54,26 +58,12 @@ func (s *productService) CreateProduct(ctx context.Context, req *dto.CreateProdu
 		return err
 	}
 
-	for _, size := range req.Sizes {
-		productSize := &model.ProductSize{
-			ProductID: product.ID,
-			Size:      size,
-		}
-		if err := s.sizeRepo.Create(ctx, tx, productSize); err != nil {
-			return err
-		}
+	if err = s.createSize(ctx, tx, product.ID, req.Sizes); err != nil {
+		return err
 	}
 
-	for index, image := range req.Images {
-		productImage := &model.ProductImage{
-			ProductID: product.ID,
-			ImageURL:  image,
-			Position:  index + 1, // Set the position based on the index
-		}
-
-		if err := s.imageRepo.Create(ctx, tx, productImage); err != nil {
-			return err
-		}
+	if err = s.createImage(ctx, tx, product.ID, req.Images); err != nil {
+		return err
 	}
 
 	return tx.Commit(ctx)
@@ -127,6 +117,61 @@ func (s *productService) GetProductByID(ctx context.Context, productID string) (
 	return &response, nil
 }
 
+func (s *productService) UpdateProduct(ctx context.Context, productID string, req *dto.UpdateProductRequest) error {
+	existingProduct, err := s.productRepo.FindByID(ctx, productID)
+	if err != nil {
+		return err
+	}
+
+	if existingProduct == nil {
+		return errors.New("Product not found")
+	}
+
+	tx, err := s.productRepo.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if err != nil {
+			tx.Rollback(ctx)
+		}
+	}()
+
+	product := &model.Product{
+		ID:          productID,
+		Name:        req.Name,
+		Description: req.Description,
+		Price:       req.Price,
+		Category:    req.Category,
+		SubCategory: req.SubCategory,
+		Bestseller:  req.Bestseller,
+		Stock:       req.Stock,
+	}
+
+	if err = s.productRepo.Update(ctx, tx, product); err != nil {
+		return err
+	}
+
+	if err = s.sizeRepo.DeleteByProductID(ctx, tx, product.ID); err != nil {
+		return err
+	}
+
+	if err = s.createSize(ctx, tx, product.ID, req.Sizes); err != nil {
+		return err
+	}
+
+	if err = s.imageRepo.DeleteByProductID(ctx, tx, product.ID); err != nil {
+		return err
+	}
+
+	if err = s.createImage(ctx, tx, product.ID, req.Images); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
 func (s *productService) getProductSizes(ctx context.Context, productID string) ([]string, error) {
 	sizes, err := s.sizeRepo.FindByProductID(ctx, productID)
 	if err != nil {
@@ -175,4 +220,34 @@ func createGetProductResponse(product *model.Product, sizes []string, images []d
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
 	}
+}
+
+func (s *productService) createSize(ctx context.Context, tx pgx.Tx, productID string, sizes []string) error {
+	for _, size := range sizes {
+		productSize := &model.ProductSize{
+			ProductID: productID,
+			Size:      size,
+		}
+		if err := s.sizeRepo.Create(ctx, tx, productSize); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (s *productService) createImage(ctx context.Context, tx pgx.Tx, productID string, images []string) error {
+	for index, image := range images {
+		productImage := &model.ProductImage{
+			ProductID: productID,
+			ImageURL:  image,
+			Position:  index + 1, // Set the position based on the index
+		}
+
+		if err := s.imageRepo.Create(ctx, tx, productImage); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

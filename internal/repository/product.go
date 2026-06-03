@@ -15,6 +15,7 @@ type ProductRepository interface {
 	Create(ctx context.Context, tx pgx.Tx, product *model.Product) error
 	FindAll(ctx context.Context, filter *dto.ProductFilter) ([]model.Product, error)
 	FindByID(ctx context.Context, id string) (*model.Product, error)
+	Update(ctx context.Context, tx pgx.Tx, product *model.Product) error
 }
 
 type productRepository struct {
@@ -163,9 +164,42 @@ func (r *productRepository) FindByID(ctx context.Context, id string) (*model.Pro
 		&product.UpdatedAt,
 	)
 
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
 	return &product, nil
+}
+
+func (r *productRepository) Update(ctx context.Context, tx pgx.Tx, product *model.Product) error {
+	query := `
+		UPDATE products 
+		SET 
+			name = $1,
+			description = $2,
+			price = $3,
+			category = $4,
+			sub_category = $5,
+			bestseller = $6,
+			stock = $7,
+			updated_at = NOW()
+		WHERE id = $8
+	`
+
+	_, err := tx.Exec(ctx, query,
+		product.Name,
+		product.Description,
+		product.Price,
+		product.Category,
+		product.SubCategory,
+		product.Bestseller,
+		product.Stock,
+		product.ID,
+	)
+
+	return err
 }
